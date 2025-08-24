@@ -1,0 +1,46 @@
+# docker-compose.yaml (Optional)
+version: '3.8'
+
+services:
+  postgres-db:
+    image: postgres:13
+    container_name: postgres-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: contacts
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - contact-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  flask-app:
+    build: ./app
+    container_name: flask-app
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      DB_HOST: postgres-db
+      DB_NAME: contacts
+      DB_USER: postgres
+      DB_PASS: password
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+    networks:
+      - contact-network
+
+networks:
+  contact-network:
+    driver: bridge
+
+volumes:
+  postgres-data:
+    driver: local
